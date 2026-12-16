@@ -290,6 +290,26 @@ async def test_group_call_needs_name():
     assert len(brain.turns) == 1 and brain.turns[0].mode == "group"
 
 
+
+async def test_group_call_overheard_lines_reach_her_next_turn():
+    """2026-12-16, Pete's FL Estate: Chef asked "could you hear him?" and she
+    said no, because what Pete said (not addressed to her) never reached her."""
+    guest = Participant("sid-guest", "alice", "Alice")
+    stt = FakeSTT(["It's cold down in Florida.", "Lumina, could you hear her?"])
+    brain = FakeBrain(reply="Yes, she said it's cold.")
+    conv, sess, tts, clock = make(stt, brain)
+    sess._parts = [ALICE, guest]
+    await speak(conv, clock, UTTER, who=guest)
+    await settle(conv)
+    assert brain.turns == []
+    await speak(conv, clock, UTTER, who=ALICE)
+    await settle(conv)
+    assert len(brain.turns) == 1
+    heard = [m["content"] for m in brain.turns[0].history if m["role"] == "user"]
+    assert any("Alice" in h and "cold down in Florida" in h for h in heard)
+    # still one overheard entry, not duplicated by the recorded turn
+    assert sum("cold down in Florida" in m["content"] for m in conv.history) == 1
+
 async def test_run_handles_events_and_call_end():
     stt, brain = FakeSTT(["Hello Lumina."]), FakeBrain(reply="Hi Alice.")
     conv, sess, tts, clock = make(stt, brain)

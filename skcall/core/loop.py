@@ -599,6 +599,12 @@ class Conversation:
                 return
             if not self.addressed(st.speaker, text):
                 LOG.info("not addressed to her (group call); staying quiet")
+                # She stays quiet but still heard it: keep it in her context, so
+                # "could you hear him?" or a follow-up about it gets a real answer.
+                # 2026-12-16: Pete's words never reached her and she said she heard nothing.
+                who = st.speaker.display or st.speaker.user_id or "someone"
+                self.history.append({"role": "user", "content": f"[heard in the call, not said to you] {who}: {text}"})
+                trim_history(self.history, HISTORY_MAX)
                 return
             if wants_escalation(text) and self.may_escalate(st.speaker):
                 tm.extra["path"] = "hermes"
